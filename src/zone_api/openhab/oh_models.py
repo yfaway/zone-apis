@@ -173,6 +173,9 @@ class OpenHabDimmerItem(OpenHabSwitchItem, DimmerItem):
     def set_percentage(self, value: float) -> None:
         self._set_value('Percent', str(value))
 
+    def on(self) -> None:
+        self._set_value('Percent', "100")
+
     def is_on(self) -> bool:
         with self._state_lock:
             return super().is_on()
