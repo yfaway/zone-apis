@@ -19,40 +19,45 @@ class DisarmWhenGarageDoorIsOpenTest(DeviceTest):
     def setUp(self):
         self.alarm_partition, items = self.create_alarm_partition()
 
-        items = items + [SwitchItem('_NetworkPresence', "OFF"), SwitchItem('_Door', "OFF")]
+        items = items + [SwitchItem('_NetworkPresence', "OFF"), SwitchItem('_Door', "OFF"),
+                         SwitchItem('_NetworkPresence2', "OFF")]
 
         self.set_items(items)
         super(DisarmWhenGarageDoorIsOpenTest, self).setUp()
 
-        self.network_presence = NetworkPresence(items[-1])
+        self.network_presence = NetworkPresence(items[-3])
         self.garage_door = GarageDoor(items[-2])
+        self.additional_network_presence = NetworkPresence(items[-1])
 
         parameters = MapParameters({'DisarmWhenGarageDoorIsOpen.internalInSeconds': 0.015,
                                     'DisarmWhenGarageDoorIsOpen.maximumIntervalCount': 2
                                     })
         self.action = DisarmWhenGarageDoorIsOpen(parameters)
-        self.zone1 = Zone('garage', [self.network_presence, self.alarm_partition, self.garage_door])\
+        self.zone1 = Zone('garage', [self.network_presence, self.additional_network_presence,
+                                     self.alarm_partition, self.garage_door])\
             .add_action(self.action)
 
         self.mockZoneManager = create_zone_manager([self.zone1])
         self.alarm_partition.arm_away(pe.get_event_dispatcher())
 
-    def testOnAction_ownerDetectedImmediately_disarm(self):
+    def testOnAction_ownerAlreadyPresent_doesNotDisarm(self):
         self.network_presence.get_item().on()
         event_info = EventInfo(ZoneEvent.DOOR_OPEN, self.garage_door.get_item(),
                                self.zone1, self.mockZoneManager, pe.get_event_dispatcher())
         value = self.action.on_action(event_info)
-        self.assertTrue(value)
-        self.assertTrue(self.alarm_partition.is_unarmed())
 
-    def testOnAction_ownerDetectedInTimerEvent_disarm(self):
+        self.assertTrue(value)
+        self.assertFalse(self.alarm_partition.is_unarmed())
+
+    def testOnAction_additionalOwnerDetectedInTimerEvent_disarm(self):
+        self.network_presence.get_item().on()
         event_info = EventInfo(ZoneEvent.DOOR_OPEN, self.garage_door.get_item(),
                                self.zone1, self.mockZoneManager, pe.get_event_dispatcher())
         value = self.action.on_action(event_info)
         time.sleep(0.02)
 
         self.assertTrue(self.action.timer.is_alive())
-        self.network_presence.get_item().on()
+        self.additional_network_presence.get_item().on()
         time.sleep(0.02)
 
         self.assertTrue(value)

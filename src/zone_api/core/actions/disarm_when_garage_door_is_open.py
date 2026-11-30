@@ -26,8 +26,10 @@ class DisarmWhenGarageDoorIsOpen(Action):
     def __init__(self, parameters: Parameters):
         super().__init__(parameters)
 
-        self.interval_in_seconds = self.parameters().get(self, self.supported_parameters()[-2].name(), 10)
-        self.max_interval_count = self.parameters().get(self, self.supported_parameters()[-1].name(), 9)
+        # Max wait time of 2 * 90 = 180 seconds.
+        self.interval_in_seconds = self.parameters().get(self, self.supported_parameters()[-2].name(), 2)
+        self.max_interval_count = self.parameters().get(self, self.supported_parameters()[-1].name(), 90)
+        self.timer = None
 
     # noinspection PyMethodMayBeStatic
     def on_action(self, event_info):
@@ -44,18 +46,16 @@ class DisarmWhenGarageDoorIsOpen(Action):
         if len(network_devices) == 0:
             return False
 
+        past_period_in_secs = 3 * 60
+        initial_occupied_count = sum(1 for device in network_devices if device.is_occupied(past_period_in_secs))
         timer_count = 0
 
         def timer_handler():
             nonlocal timer_count
 
-            owner_detected = False
-            for n in network_devices:
-                if n.is_occupied(3 * 60):
-                    owner_detected = True
-                    break
+            occupied_count = sum(1 for device in network_devices if device.is_occupied(past_period_in_secs))
 
-            if owner_detected:
+            if occupied_count > initial_occupied_count:
                 sm.disarm(zone_manager, events)
                 self.log_info("Owner arrives home; disarmed.")
             elif timer_count < self.max_interval_count:
