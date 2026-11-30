@@ -1,0 +1,1 @@
+../../../.agents/skills/semantic-commit-messages/SKILL.md
