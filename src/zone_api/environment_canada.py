@@ -11,6 +11,8 @@ from typing import Union, Tuple
 import requests
 from zone_api import platform_encapsulator as pe
 
+ENV_CANADA_REQUEST_TIMEOUT_SECONDS = 10
+
 
 class Forecast(object):
     """
@@ -143,7 +145,7 @@ class EnvCanada(object):
             url = city
 
         try:
-            data = requests.get(url).text
+            data = requests.get(url, timeout=ENV_CANADA_REQUEST_TIMEOUT_SECONDS).text
         except Exception as e:
             pe.log_error(str(e))
             return []
@@ -151,37 +153,45 @@ class EnvCanada(object):
         time_struct = time.localtime()
         hour_of_day = time_struct[3]
 
-        pattern = r"""header2.*?\>\s*(-?\d+)\s*<     # temp 
-                      .*?<p>(.*?)</p>                # condition
-                      .*?header4.*?>(.+?)<           # precipitation probability
-                      .*?header5.*?>(.+?)<           # UV index
-                      .*?abbr.*?>(.+?)</abbr> (.*?)< # wind direction and speed
-            """
+        row_pattern = re.compile(r'<tr\b[^>]*>(.*?)</tr>', re.DOTALL)
+        forecast_pattern = re.compile(
+            r'<td\b[^>]*headers="header1"[^>]*>\s*(?P<hour>\d{2}):\d{2}\s*</td>\s*'
+            r'<td\b[^>]*headers="header2"[^>]*>\s*(?P<temperature>-?\d+)\s*</td>\s*'
+            r'<td\b[^>]*headers="header3"[^>]*>.*?<p>(?P<condition>.*?)</p>.*?</td>\s*'
+            r'<td\b[^>]*headers="header4"[^>]*>\s*(?P<precipitation_probability>\d+)\s*</td>.*?'
+            r'<td\b[^>]*headers="header6"[^>]*>\s*<abbr\b[^>]*>'
+            r'(?P<wind_direction>.*?)</abbr>\s*(?P<wind_speed>[^<]*?)\s*'
+            r'(?:<br\b[^>]*>.*?)?</td>',
+            re.DOTALL,
+        )
         forecasts = []
-        index = 0
+        forecasts_by_hour = {}
 
         try:
+            for row in row_pattern.finditer(data):
+                match = forecast_pattern.search(row.group(1))
+                if match is None:
+                    continue
+
+                hour = int(match.group('hour'))
+                wind = '{} {}'.format(
+                    match.group('wind_speed').strip(),
+                    match.group('wind_direction').strip(),
+                )
+                forecasts_by_hour[hour] = Forecast(
+                    hour,
+                    int(match.group('temperature')),
+                    match.group('condition'),
+                    match.group('precipitation_probability'),
+                    wind,
+                )
+
             for increment in range(1, hour_count + 1):
                 hour = (hour_of_day + increment) % 24
-                hour_string = ("0" + str(hour)) if hour < 10 else str(hour)
-                hour_string += ":00"
-
-                search_string = '<td headers="header1" class="text-center"> {} </td>'.format(hour_string)
-                index = data.find(search_string, index)
-
-                subdata = data[index:]
-
-                match = re.search(pattern, subdata,
-                                  re.MULTILINE | re.DOTALL | re.VERBOSE)
-                if not match:
+                forecast = forecasts_by_hour.get(hour)
+                if forecast is None:
                     raise ValueError("Invalid pattern.")
-
-                temperature = int(match.group(1))
-                condition = match.group(2)
-                precipitation_probability = match.group(3)
-                wind = u'' + match.group(6) + ' ' + match.group(5)
-
-                forecasts.append(Forecast(hour, temperature, condition, precipitation_probability, wind))
+                forecasts.append(forecast)
         except Exception as e:
             pe.log_error(str(e))
 
@@ -207,7 +217,7 @@ class EnvCanada(object):
 
         raw_data = ""
         try:
-            raw_data = requests.get(url).text
+            raw_data = requests.get(url, timeout=ENV_CANADA_REQUEST_TIMEOUT_SECONDS).text
             data = raw_data
 
             start_keyword = "<p class=\"pre-wrap\">"

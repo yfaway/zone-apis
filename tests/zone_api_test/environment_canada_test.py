@@ -1,10 +1,13 @@
 import unittest
+from unittest.mock import patch
 
-from zone_api.environment_canada import EnvCanada
+from zone_api.environment_canada import ENV_CANADA_REQUEST_TIMEOUT_SECONDS, EnvCanada
 
 
 class EnvCanadaTest(unittest.TestCase):
-    """ Unit tests for environment_canada.py. """
+    """ 
+    Acceptance + unit tests for environment_canada.py. Certain tests will hit EnvCanada website directly.
+    """
     def testRetrieveHourlyForecast_hourCountAboveThreshold_throwsException(self):
         with self.assertRaises(ValueError) as cm:
             EnvCanada.retrieve_hourly_forecast('Ottawa', 25)
@@ -22,6 +25,18 @@ class EnvCanadaTest(unittest.TestCase):
             EnvCanada.retrieve_hourly_forecast('blah')
 
         self.assertEqual("Can't map city name to URL for blah", cm.exception.args[0])
+
+    def testHttpRequests_useConfiguredTimeout(self):
+        with patch('zone_api.environment_canada.requests.get') as get, \
+                patch('zone_api.environment_canada.pe.log_error'):
+            get.return_value.text = ''
+            EnvCanada.retrieve_hourly_forecast('Ottawa', 1)
+            EnvCanada.retrieve_alert('Ottawa')
+
+        self.assertEqual(
+            [ENV_CANADA_REQUEST_TIMEOUT_SECONDS] * 2,
+            [call.kwargs['timeout'] for call in get.call_args_list],
+        )
 
     def testRetrieveHourlyForecast_validCity_returnsForecast(self):
         forecasts = EnvCanada.retrieve_hourly_forecast('Ottawa')
@@ -50,4 +65,4 @@ class EnvCanadaTest(unittest.TestCase):
         if 'No alerts in effect.' in raw_data:
             self.assertTrue(alert is None)
         else:
-            self.assertTrue(len(alert) > 0)
+            self.assertTrue(len(alert) > 0) # type: ignore

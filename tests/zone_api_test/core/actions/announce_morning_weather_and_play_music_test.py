@@ -1,4 +1,5 @@
 import time
+from unittest.mock import patch
 
 from zone_api import platform_encapsulator as pe
 from zone_api.core.actions.announce_morning_weather_and_play_music import AnnounceMorningWeatherAndPlayMusic
@@ -82,10 +83,15 @@ class AnnounceMorningWeatherAndPlayMusicTest(DeviceTest):
 
         event_info = EventInfo(ZoneEvent.MOTION, self.motion_item, zone1,
                                create_zone_manager([zone1]), pe.get_event_dispatcher())
-        value = self.action.on_action(event_info)
+        with patch(
+                'zone_api.core.actions.announce_morning_weather_and_play_music.EnvCanada.retrieve_hourly_forecast',
+                return_value=[]) as retrieve_hourly_forecast:
+            value = self.action.on_action(event_info)
+
         self.assertTrue(value)
         self.assertEqual('playStream', self.sink._get_last_test_command())
         self.assertTrue('Good morning' in self.sink.get_last_tts_message())
+        retrieve_hourly_forecast.assert_called_once_with('Ottawa', 12)
 
     def testOnAction_audioSinkInZoneNoWeather_announceAndPlaysStreamAndReturnsTrue(self):
         zone1 = Zone('Kitchen').add_device(self.sink).add_device(self.motion) \
