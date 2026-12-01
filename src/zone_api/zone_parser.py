@@ -170,7 +170,7 @@ def _parse_zones(items: List[OpenHabBaseItem]) -> List[Zone]:
         zone = Zone(zone_name, [], level, [], {}, external, display_icon, display_order)
 
         neighbor_type_mappings = {
-            'closeSpaceNeighbors': NeighborType.CLOSED_SPACE,
+            'closedSpaceNeighbors': NeighborType.CLOSED_SPACE,
             'openSpaceNeighbors': NeighborType.OPEN_SPACE,
             'openSpaceMasterNeighbors': NeighborType.OPEN_SPACE_MASTER,
             'openSpaceSlaveNeighbors': NeighborType.OPEN_SPACE_SLAVE,
