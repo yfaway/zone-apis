@@ -22,13 +22,13 @@ class NeighborType(Enum):
     The two zones are treated as equal open space.
     """
 
-    OPEN_SPACE_MASTER = 3
+    OPEN_SPACE_PRIMARY = 3
     """
     The two zones are open space, but this neighbor zone is considered to be
     more important.
     """
 
-    OPEN_SPACE_SLAVE = 4
+    OPEN_SPACE_SECONDARY = 4
     """
     The two zones are open space, but this neighbor zone is considered to be
     less important.
@@ -74,5 +74,5 @@ class Neighbor:
 
         :rtype: boolean
         """
-        return self.get_type() in [NeighborType.OPEN_SPACE, NeighborType.OPEN_SPACE_MASTER,
-                                   NeighborType.OPEN_SPACE_SLAVE]
+        return self.get_type() in [NeighborType.OPEN_SPACE, NeighborType.OPEN_SPACE_PRIMARY,
+                                   NeighborType.OPEN_SPACE_SECONDARY]

@@ -202,7 +202,7 @@ Zone: Kitchen, floor: FIRST_FLOOR, internal, displayIcon: kitchen, displayOrder:
   Action: TIMER -> TellKidsToGoToBed                                            
                                                                                 
   Neighbor: FF_Foyer, OPEN_SPACE                                                
-  Neighbor: FF_GreatRoom, OPEN_SPACE_MASTER
+  Neighbor: FF_GreatRoom, OPEN_SPACE_PRIMARY
 Zone: Foyer, floor: FIRST_FLOOR, internal, displayIcon: groundfloor, displayOrder: 4, 6 devices
   AlarmPartition: FF_Foyer_AlarmPartition, armMode: ARM_STAY                    
   AstroSensor: VT_Time_Of_Day                                                   
@@ -226,7 +226,7 @@ Zone: Foyer, floor: FIRST_FLOOR, internal, displayIcon: groundfloor, displayOrde
   Action: TIMER -> ManagePlugs                                                  
                                                                                 
   Neighbor: SF_Lobby, OPEN_SPACE                                                
-  Neighbor: FF_Office, OPEN_SPACE_MASTER 
+  Neighbor: FF_Office, OPEN_SPACE_PRIMARY 
 ```
 
 # Core concepts and API
@@ -241,8 +241,8 @@ is highly dependent on the layout of the zones. The following [neighbor](https:/
 types are available.
 1. ```CLOSED_SPACE```
 2. ```OPEN_SPACE```
-3. ```OPEN_SPACE_MASTER```
-4. ```OPEN_SPACE_SLAVE```
+3. ```OPEN_SPACE_PRIMARY```
+4. ```OPEN_SPACE_SECONDARY```
 
 ## Devices
 The [devices](https://github.com/yfaway/zone-apis/tree/master/src/zone_api/core/devices)
@@ -356,7 +356,7 @@ parsable by ZoneParser.
 The zones are defined as a String items with this pattern Zone_{name}:
 ```    
 String Zone_GreatRoom                                                           
-    { level="FF", displayIcon="player", displayOrder="1", openSpaceSlaveNeighbors="FF_Kitchen" } 
+    { level="FF", displayIcon="player", displayOrder="1", openSpaceSecondaryNeighbors="FF_Kitchen" } 
 ```
 The levels are the reversed mapping of the enums in Zone::Level.
 
@@ -366,9 +366,9 @@ Here are the list of supported attributes:
 * external: 'true' or 'false'
 * openSpaceNeighbors: a list of open space adjacent zone ids such as 'FF_Kitchen', where 'FF' is
   the level and 'Kitchen' is the zone name.
-* openSpaceMasterNeighbors: a list of adjacent master zone ids. When a master zone's light is
-  turned on, all the slave zones' light will be turned off.
-* openSpaceSlaveNeighbors: a list of adjacent slave zone ids.
+* openSpacePrimaryNeighbors: a list of adjacent primary zone ids. When a primary zone's light is
+  turned on, all the secondary zones' light will be turned off.
+* openSpaceSecondaryNeighbors: a list of adjacent secondary zone ids.
 * displayIcon: an OpenHab icon name.
 * displayOrder: an integer; the lower the value the higher the order.
        

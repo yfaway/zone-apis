@@ -14,14 +14,14 @@ class Wled(Light):
     @see https://github.com/Aircoookie/WLED
     """
 
-    def __init__(self, master_control_item, effect_item, primary_color_item,
+    def __init__(self, main_control_item, effect_item, primary_color_item,
                  secondary_color_item, duration_in_minutes):
         """
         Constructs a new object.
 
         :raise ValueError: if any parameter is invalid
         """
-        Light.__init__(self, master_control_item, duration_in_minutes,
+        Light.__init__(self, main_control_item, duration_in_minutes,
                        0, None)
 
         self.effect_item = effect_item

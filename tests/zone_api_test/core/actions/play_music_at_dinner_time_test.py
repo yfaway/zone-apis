@@ -72,7 +72,7 @@ class PlayMusicAtDinnerTimeTest(DeviceTest):
             .add_action(self.action)
         zone2 = Zone('great-room').add_device(self.sink)
 
-        zone1 = zone1.add_neighbor(Neighbor(zone2.get_id(), NeighborType.OPEN_SPACE_MASTER))
+        zone1 = zone1.add_neighbor(Neighbor(zone2.get_id(), NeighborType.OPEN_SPACE_PRIMARY))
 
         event_info = EventInfo(ZoneEvent.MOTION, self.motion_item, zone1,
                                create_zone_manager([zone1, zone2]), pe.get_event_dispatcher())

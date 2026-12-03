@@ -120,13 +120,13 @@ class TurnOnSwitchTest(DeviceTest):
 
         self.assertFalse(self.turnOn())
 
-    def testOnAction_openSpaceMasterNeighborIsOn_returnsFalse(self):
-        self.setUpNeighborRelationship(self.zone2, NeighborType.OPEN_SPACE_MASTER, True)
+    def testOnAction_openSpacePrimaryNeighborIsOn_returnsFalse(self):
+        self.setUpNeighborRelationship(self.zone2, NeighborType.OPEN_SPACE_PRIMARY, True)
 
         self.assertFalse(self.turnOn())
 
-    def testOnAction_openSpaceMasterNeighborIsOff_returnsFalse(self):
-        self.setUpNeighborRelationship(self.zone2, NeighborType.OPEN_SPACE_MASTER, False)
+    def testOnAction_openSpacePrimaryNeighborIsOff_returnsFalse(self):
+        self.setUpNeighborRelationship(self.zone2, NeighborType.OPEN_SPACE_PRIMARY, False)
 
         self.assertTrue(self.turnOn())
 
@@ -145,23 +145,23 @@ class TurnOnSwitchTest(DeviceTest):
         self.assertTrue(self.zone1.is_light_on())
         self.assertFalse(self.zone2.is_light_on())
 
-    def testOnAction_openSpaceSlaveNeighborIsOn_returnsTrueAndTurnOffNeighbor(self):
-        self.setUpNeighborRelationship(self.zone2, NeighborType.OPEN_SPACE_SLAVE, True)
+    def testOnAction_openSpaceSecondaryNeighborIsOn_returnsTrueAndTurnOffNeighbor(self):
+        self.setUpNeighborRelationship(self.zone2, NeighborType.OPEN_SPACE_SECONDARY, True)
         self.assertTrue(self.zone2.is_light_on())
 
         self.assertTrue(self.turnOn())
         self.assertFalse(self.zone2.is_light_on())
 
-    def testOnAction_openSpaceSlaveNeighborIsOff_returnsTrue(self):
-        self.setUpNeighborRelationship(self.zone2, NeighborType.OPEN_SPACE_SLAVE, False)
+    def testOnAction_openSpaceSecondaryNeighborIsOff_returnsTrue(self):
+        self.setUpNeighborRelationship(self.zone2, NeighborType.OPEN_SPACE_SECONDARY, False)
         self.assertFalse(self.zone2.is_light_on())
 
         self.assertTrue(self.turnOn())
         self.assertTrue(self.zone1.is_light_on())
         self.assertFalse(self.zone2.is_light_on())
 
-    def testOnAction_renewTimerWhenBothMasterAndSlaveAreOn_returnsTrueAndNotTurningOffNeighbor(self):
-        self.setUpNeighborRelationship(self.zone2, NeighborType.OPEN_SPACE_SLAVE, True)
+    def testOnAction_renewTimerWhenBothPrimaryAndSecondaryNotTurningOffNeighbor(self):
+        self.setUpNeighborRelationship(self.zone2, NeighborType.OPEN_SPACE_SECONDARY, True)
         self.lightItem1.on()
 
         self.assertTrue(self.turnOn())
@@ -172,8 +172,8 @@ class TurnOnSwitchTest(DeviceTest):
 
         # zone3 (foyer) is an open space neighbor with zone2
         self.zone2 = self.zone2.add_neighbor(Neighbor(self.zone3.get_id(), NeighborType.OPEN_SPACE))
-        # zone2 (kitchen) is an open space slave with zone1 (great room)
-        self.zone2 = self.zone2.add_neighbor(Neighbor(self.zone1.get_id(), NeighborType.OPEN_SPACE_MASTER))
+        # zone2 (kitchen) is an open space primary with zone1 (great room)
+        self.zone2 = self.zone2.add_neighbor(Neighbor(self.zone1.get_id(), NeighborType.OPEN_SPACE_PRIMARY))
 
         # Turn on the light in the great room and the foyer. 
         # We want to make sure that when the motion sensor in the kitchen is

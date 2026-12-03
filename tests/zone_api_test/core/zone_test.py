@@ -366,7 +366,7 @@ class ZoneTest(DeviceTest):
         zone3 = Zone('office')
 
         zone1 = zone1.add_neighbor(Neighbor(zone2.get_id(), NeighborType.OPEN_SPACE))
-        zone1 = zone1.add_neighbor(Neighbor(zone3.get_id(), NeighborType.OPEN_SPACE_MASTER))
+        zone1 = zone1.add_neighbor(Neighbor(zone3.get_id(), NeighborType.OPEN_SPACE_PRIMARY))
         zm = create_zone_manager([zone1, zone2, zone3])
 
         self.assertEqual(2, len(zone1.get_neighbor_zones(zm)))
@@ -377,9 +377,9 @@ class ZoneTest(DeviceTest):
         zone3 = Zone('office')
 
         zone1 = zone1.add_neighbor(Neighbor(zone2.get_id(), NeighborType.OPEN_SPACE))
-        zone1 = zone1.add_neighbor(Neighbor(zone3.get_id(), NeighborType.OPEN_SPACE_MASTER))
+        zone1 = zone1.add_neighbor(Neighbor(zone3.get_id(), NeighborType.OPEN_SPACE_PRIMARY))
         zm = create_zone_manager([zone1, zone2, zone3])
 
-        zones = zone1.get_neighbor_zones(zm, [NeighborType.OPEN_SPACE_MASTER])
+        zones = zone1.get_neighbor_zones(zm, [NeighborType.OPEN_SPACE_PRIMARY])
         self.assertEqual(1, len(zones))
         self.assertEqual(zone3, zones[0])

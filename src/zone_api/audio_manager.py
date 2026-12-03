@@ -41,8 +41,8 @@ def get_nearby_audio_sink(zone: Zone, zm: ImmutableZoneManager) -> Union[ChromeC
     sinks = zone.get_devices_by_type(ChromeCastAudioSink)
     if len(sinks) == 0:
         neighbor_zones = zone.get_neighbor_zones(
-            zm, [NeighborType.OPEN_SPACE, NeighborType.OPEN_SPACE_MASTER,
-                 NeighborType.OPEN_SPACE_SLAVE])
+            zm, [NeighborType.OPEN_SPACE, NeighborType.OPEN_SPACE_PRIMARY,
+                 NeighborType.OPEN_SPACE_SECONDARY])
 
         for z in neighbor_zones:
             sinks = z.get_devices_by_type(ChromeCastAudioSink)

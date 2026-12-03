@@ -26,13 +26,13 @@ class TurnOnSwitch(Action):
 
     A light/dimmer switch won't be turned on if:
     1. The light has the flag set to ignore motion event, or
-    2. The adjacent zone is of type OPEN_SPACE_MASTER with the light on, or
+    2. The adjacent zone is of type OPEN_SPACE_PRIMARY with the light on, or
     3. The light was just turned off, or
     4. The neighbor zone has a light switch that shares the same motion sensor,
     and that light switch was just recently turned off.
 
     No matter whether the switch is turned on or not (see the condition above),
-    any adjacent zones of type OPEN_SPACE, and OPEN_SPACE_SLAVE that currently
+    any adjacent zones of type OPEN_SPACE, and OPEN_SPACE_SECONDARY that currently
     has the light on, will be sent a command to shut off the light.
     """
 
@@ -109,20 +109,20 @@ class TurnOnSwitch(Action):
                     is_processed = True
 
                 if is_processed and zone_manager is not None:
-                    master_zones = [zone_manager.get_zone_by_id(n.get_zone_id())
+                    primary_zones = [zone_manager.get_zone_by_id(n.get_zone_id())
                                     for n in zone.get_neighbors()
-                                    if NeighborType.OPEN_SPACE_MASTER == n.get_type()]
-                    if any(z.is_light_on() for z in master_zones):
+                                    if NeighborType.OPEN_SPACE_PRIMARY == n.get_type()]
+                    if any(z.is_light_on() for z in primary_zones):
                         is_processed = False
 
                         # This scenario indicates that there is already 
-                        # activity in the master zone, and thus such activity
+                        # activity in the primary zone, and thus such activity
                         # must not prematurely turns off the light in the
                         # adjacent zone.
                         can_turn_off_adjacent_zones = False
 
                         if DEBUG:
-                            pe.log_info("{}: rejected - a master zone's light is on".format(
+                            pe.log_info("{}: rejected - a primary zone's light is on".format(
                                 switch.get_item_name()))
 
                 if is_processed:

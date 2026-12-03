@@ -29,10 +29,10 @@ for the OpenHab items.
  1. The zones are defined as a String item with this pattern Zone_{name}:
         String Zone_GreatRoom                                                           
             { level="FF", displayIcon="player", displayOrder="1",                         
-              openSpaceSlaveNeighbors="FF_Kitchen" } 
+              openSpaceSecondaryNeighbors="FF_Kitchen" } 
       - The levels are the reversed mapping of the enums in Zone::Level.
       - Here are the list of supported attributes: level, external, openSpaceNeighbors,
-        openSpaceMasterNeighbors, openSpaceSlaveNeighbors, displayIcon, displayOrder.
+        openSpacePrimaryNeighbors, openSpaceSecondaryNeighbors, displayIcon, displayOrder.
        
  2. The individual OpenHab items are named after this convention:
         {zone_id}_{device_type}_{device_name}.
@@ -172,8 +172,8 @@ def _parse_zones(items: List[OpenHabBaseItem]) -> List[Zone]:
         neighbor_type_mappings = {
             'closedSpaceNeighbors': NeighborType.CLOSED_SPACE,
             'openSpaceNeighbors': NeighborType.OPEN_SPACE,
-            'openSpaceMasterNeighbors': NeighborType.OPEN_SPACE_MASTER,
-            'openSpaceSlaveNeighbors': NeighborType.OPEN_SPACE_SLAVE,
+            'openSpacePrimaryNeighbors': NeighborType.OPEN_SPACE_PRIMARY,
+            'openSpaceSecondaryNeighbors': NeighborType.OPEN_SPACE_SECONDARY,
         }
         for neighbor_type_str in neighbor_type_mappings.keys():
             neighbor_str = df.get_meta_value(metadata, neighbor_type_str)

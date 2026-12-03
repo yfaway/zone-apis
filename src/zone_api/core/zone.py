@@ -34,8 +34,8 @@ class Zone:
 
     A zone might have zero, one or multiple adjacent zones. The adjacent zones
     can be further classified into closed space (i.e. a wall exists between the
-    two zones, open space, open space slave (the neighbor is a less important
-    zone), and open space master. This layout-like structure is useful for
+    two zones, open space, open space secondary (the neighbor is a less important
+    zone), and open space primary. This layout-like structure is useful for
     certain scenario such as light control.
 
     Each zone instance is IMMUTABLE. The various add/remove methods return a new

@@ -9,7 +9,7 @@ class TurnOffAdjacentZones(Action):
     """
     Turn off the lights in the zones adjacent to the current zone if the 
     current zone's light is on and if the adjacent zones are of the OPEN_SPACE
-    and OPEN_SPACE_SLAVE type.
+    and OPEN_SPACE_SECONDARY type.
     """
 
     def on_action(self, event_info):
@@ -21,7 +21,7 @@ class TurnOffAdjacentZones(Action):
             raise ValueError('zone_manager must be specified')
 
         adjacent_zones = zone.get_neighbor_zones(zone_manager,
-                                                 [NeighborType.OPEN_SPACE, NeighborType.OPEN_SPACE_SLAVE])
+                                                 [NeighborType.OPEN_SPACE, NeighborType.OPEN_SPACE_SECONDARY])
         for z in adjacent_zones:
             for light in z.get_devices_by_type(Light):
                 if light.is_on() and light.can_be_turned_off_by_adjacent_zone():
