@@ -1,2 +1,3 @@
 #!/bin/bash
-ps aux | grep "python3 src/starter.py"  | grep -v grep | awk '{print $2 }' | xargs sudo kill -9
+pkill -9 -f "python3 src/starter.py"
+exit 0

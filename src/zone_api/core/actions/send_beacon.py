@@ -15,7 +15,7 @@ class SendBeacon(Action):
     Periodically update several OpenHab items to help determine if zone_api is alive.
     """
 
-    DURATION_IN_MINUTES = 5
+    DURATION_IN_MINUTES = 2
 
     def on_startup(self, event_info: EventInfo):
 
@@ -27,11 +27,11 @@ class SendBeacon(Action):
         scheduler.every(SendBeacon.DURATION_IN_MINUTES).minutes.do(invoke_action)
 
     def on_action(self, event_info: EventInfo):
-        interval_item = pe.get_item('Out_HabApp_Beacon_Interval')
+        interval_item = pe.get_item('Out_ZoneApis_Beacon_Interval')
         if interval_item:
             cast(NumberItem, interval_item).set_value(SendBeacon.DURATION_IN_MINUTES)
 
-        timestamp_item = pe.get_item('Out_HabApp_Beacon_Timestamp')
+        timestamp_item = pe.get_item('Out_ZoneApis_Beacon_Timestamp')
         if timestamp_item:
             cast(DateTimeItem, timestamp_item).set_value(datetime.datetime.now())
 
