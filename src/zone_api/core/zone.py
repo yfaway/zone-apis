@@ -321,7 +321,11 @@ class Zone:
         return self.displayIcon
 
     def get_display_order(self):
-        """ :rtype: int"""
+        """
+        While the method refers to the display order, this also implies the importance of the zone. The lower the 
+        display order, the more important the zone is.
+        :rtype: int
+        """
         return self.displayOrder
 
     def get_neighbors(self):

@@ -80,7 +80,7 @@ class ZoneManager:
 
     def get_devices_by_type(self, cls: Type):
         """
-        Returns a list of devices in all zones matching the given type.
+        Returns a list of devices in all zones matching the given type, ordered by the zone's display order.
 
         :param Type cls: the device type
         :rtype: list(Device)
@@ -89,7 +89,7 @@ class ZoneManager:
             raise ValueError('cls must not be None')
 
         devices = []
-        for zone in self.zones.values():
+        for zone in self.get_zones():
             devices = devices + zone.get_devices_by_type(cls)
 
         return devices

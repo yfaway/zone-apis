@@ -1,3 +1,4 @@
+import threading
 import time
 from threading import Timer
 from typing import TYPE_CHECKING, List, Any, Hashable, Union
@@ -114,9 +115,7 @@ class AlertManager:
                     volume = 50
 
         if volume > 0:
-            casts: List[ChromeCastAudioSink] = zone_manager.get_devices_by_type(ChromeCastAudioSink)
-            for cast in casts:
-                cast.play_message(alert.get_subject(), volume)
+            AlertManager._play_audio_message_async(alert, zone_manager, volume)
 
         if alert.is_warning_level or alert.is_critical_level():
             if zone_manager:
@@ -186,16 +185,24 @@ class AlertManager:
     # noinspection PyMethodMayBeStatic
     def _process_further_actions_for_critical_alert(self, alert: Alert, zone_manager, volume: int):
         """ Plays the alert message on the speaker two more times in a 30 seconds interval. """
-        self._replay_tts_message(alert, zone_manager, volume)
-        self._turn_on_lights(alert, zone_manager)
+        AlertManager._turn_on_lights(alert, zone_manager)
+        AlertManager._replay_tts_message(alert, zone_manager, volume)
+
+    @staticmethod
+    def _play_audio_message_async(alert: Alert, zone_manager, volume: int):
+        def play_message():
+            casts: List[ChromeCastAudioSink] = zone_manager.get_devices_by_type(ChromeCastAudioSink)
+            for cast in casts:
+                cast.play_message(alert.get_subject(), volume)
+
+        thread = threading.Thread(target=play_message)
+        thread.start()
 
     @staticmethod
     def _replay_tts_message(alert: Alert, zone_manager, volume: int):
         def send_alert():
             if not alert.is_canceled():
-                casts: List[ChromeCastAudioSink] = zone_manager.get_devices_by_type(ChromeCastAudioSink)
-                for cast in casts:
-                    cast.play_message(alert.get_subject(), volume)
+                AlertManager._play_audio_message_async(alert, zone_manager, volume)
 
         timer1 = Timer(30, send_alert)
         timer1.start()
