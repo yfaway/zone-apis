@@ -1,8 +1,10 @@
 import asyncio
+import importlib
 import json
 import logging
 import logging.config
 import os
+import pkgutil
 from typing import cast
 import yaml
 # from importlib import reload
@@ -15,6 +17,20 @@ from zone_api.openhab.websocket_client import OpenHabWebSocketClient
 from zone_api import zone_parser as zp
 from zone_api import platform_encapsulator as pe
 from zone_api.core.immutable_zone_manager import ImmutableZoneManager
+from zone_api.core.device import Device
+import zone_api.core.devices as device_modules
+
+
+def _get_device_classes() -> set[type]:
+    device_classes = set()
+    for module_info in pkgutil.iter_modules(device_modules.__path__):
+        module = importlib.import_module(f"{device_modules.__name__}.{module_info.name}")
+        for value in vars(module).values():
+            if isinstance(value, type) and value is not Device \
+                    and issubclass(value, Device) and value.__module__ == module.__name__:
+                device_classes.add(value)
+
+    return device_classes
 
 
 class Starter():
@@ -55,11 +71,22 @@ class Starter():
         self._zm = zp.parse(self._config, websocket_client)
         pe.add_zone_manager_to_context(self._zm)
 
-        device_count = 0
-        for zone in self._zm.get_zones():
-            device_count += len(zone.get_devices())
+        devices = [device for zone in self._zm.get_zones() for device in zone.get_devices()]
+        device_count = len(devices)
+        openhab_item_count = len({item.get_name() for device in devices for item in device.get_all_items()})
+        used_action_classes = {
+            type(action)
+            for zone in self._zm.get_zones()
+            for actions in zone.actions.values()
+            for action in actions
+        }
+        action_class_count = len(set(zp.get_action_classes()))
+        device_class_count = len(_get_device_classes())
 
-        pe.log_info(f"Loaded {self._zm.get_zones().__len__()} zones and {device_count} devices.")
+        pe.log_info(f"Loaded {len(self._zm.get_zones())} zones and {device_count} devices "
+                    f"({openhab_item_count} unique OpenHAB items).")
+        pe.log_info(f"  |_ Registered {len(used_action_classes)} unique actions "
+                    f"({action_class_count} actions & {device_class_count} device types available).")
         pe.log_debug(str(self._zm))
 
     def event_dispatcher(self, event):
