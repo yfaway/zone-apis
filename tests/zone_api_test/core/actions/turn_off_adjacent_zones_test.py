@@ -6,6 +6,7 @@ from zone_api.core.zone import Zone
 from zone_api.core.zone_event import ZoneEvent
 from zone_api.core.neighbor import Neighbor, NeighborType
 from zone_api.core.devices.switch import Fan, Light
+from zone_api.core.devices.global_light_controller import GlobalLightController
 
 from zone_api_test.core.device_test import DeviceTest, create_zone_manager
 from zone_api.models import SwitchItem
@@ -21,11 +22,13 @@ class TurnOffAdjacentZonesTest(DeviceTest):
                       SwitchItem('TestLightName2', "OFF"),
                       SwitchItem('TestLightName3', "OFF"),
                       SwitchItem('TestFanName', "OFF"),
+                      SwitchItem('FF_Virtual_DisableLightControlFor_15m', "OFF"),
                       ]
         self.set_items(self.items)
         super(TurnOffAdjacentZonesTest, self).setUp()
 
-        [self.washroom_light_item, self.lobby_light_item, self.foyer_light_item, self.fan_item] = self.items
+        [self.washroom_light_item, self.lobby_light_item, self.foyer_light_item, self.fan_item,
+         self.light_control_item] = self.items
 
         self.washroom_light = Light(self.washroom_light_item, 5)
         self.lobby_light = Light(self.lobby_light_item, 5)
@@ -77,6 +80,16 @@ class TurnOffAdjacentZonesTest(DeviceTest):
         self.assertTrue(self.trigger_action_from_zone(self.washroom))
         self.assertFalse(self.lobby.is_light_on())
         self.assertTrue(self.fan_item.is_on())
+
+    def testOnAction_lightControlDisabled_doesNotTurnOffNeighborLight(self):
+        self.light_control_item.on()
+        controller = GlobalLightController([self.light_control_item])
+        control_zone = Zone('light control', [controller])
+        self.zone_manager = create_zone_manager([self.washroom, self.shower, self.lobby, self.foyer, control_zone])
+        self.lobby_light_item.on()
+
+        self.assertFalse(self.trigger_action_from_zone(self.washroom))
+        self.assertTrue(self.lobby.is_light_on())
 
     def trigger_action_from_zone(self, zone):
         """

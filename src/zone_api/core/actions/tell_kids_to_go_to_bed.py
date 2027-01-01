@@ -55,17 +55,18 @@ class TellKidsToGoToBed(Action):
         else:
             sink.play_message(f'Kids, it is {time_str}; please go upstairs now.')
 
-            foyer_zone = None
-            for z in zone_manager.get_zones():
-                if z.get_level() == zone.get_level():
-                    if "Foyer" in z.get_name():
-                        foyer_zone = z
-                    else:
-                        z.turn_off_lights(event_info.get_event_dispatcher())
+            if zone_manager.is_light_control_enabled():
+                foyer_zone = None
+                for z in zone_manager.get_zones():
+                    if z.get_level() == zone.get_level():
+                        if "Foyer" in z.get_name():
+                            foyer_zone = z
+                        else:
+                            z.turn_off_lights(event_info.get_event_dispatcher())
 
-            if foyer_zone is not None:
-                for light in foyer_zone.get_devices_by_type(Light):
-                    light.turn_on(event_info.get_event_dispatcher())
+                if foyer_zone is not None:
+                    for light in foyer_zone.get_devices_by_type(Light):
+                        light.turn_on(event_info.get_event_dispatcher())
 
         return True
 

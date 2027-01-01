@@ -44,13 +44,14 @@ class RandomizeLightBulbColor(Action):
     def on_action(self, event_info: EventInfo):
         # noinspection PyTypeChecker
         color_light: ColorLight = event_info.get_zone().get_first_device_by_type(ColorLight)
+        zone_manager = event_info.get_zone_manager()
 
         def change_to_random_color():
             if self._timer is not None:
                 self._timer.cancel()
                 self._timer = None
 
-            if self._terminate(color_light):
+            if not zone_manager.is_light_control_enabled() or self._terminate(color_light):
                 return
 
             rgb = [randint(0, 255), randint(0, 255), randint(0, 255)]

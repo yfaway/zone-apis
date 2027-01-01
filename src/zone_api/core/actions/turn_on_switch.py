@@ -50,17 +50,22 @@ class TurnOnSwitch(Action):
         events = event_info.get_event_dispatcher()
         zone = event_info.get_zone()
         zone_manager: ImmutableZoneManager = event_info.get_zone_manager()
+        zone_switches = zone.get_devices_by_type(Switch)
         # noinspection PyTypeChecker
         motion_sensor: MotionSensor = event_info.get_device()
 
         is_processed = False
         can_turn_off_adjacent_zones = True
         light_on_time = zone_manager.is_light_on_time()
+        light_control_enabled = not any(isinstance(switch, Light) for switch in zone_switches) \
+            or zone_manager.is_light_control_enabled()
         zone_illuminance = zone.get_illuminance_level()
 
         switch = None
-        zone_switches = zone.get_devices_by_type(Switch)
         for switch in zone_switches:
+            if isinstance(switch, Light) and not light_control_enabled:
+                continue
+
             if switch.is_on():
                 switch.turn_on(events)  # renew the timer if a switch is already on
                 is_processed = True
@@ -138,7 +143,7 @@ class TurnOnSwitch(Action):
                 can_turn_off_adjacent_zones = False
 
         # Now shut off the light in any shared space zones
-        if can_turn_off_adjacent_zones:
+        if can_turn_off_adjacent_zones and light_control_enabled:
             if DEBUG:
                 pe.log_info("{}: turning off adjacent zone's light".format(
                     switch.get_item_name()))

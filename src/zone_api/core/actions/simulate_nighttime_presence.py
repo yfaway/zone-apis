@@ -64,6 +64,24 @@ class SimulateNighttimePresence(Action):
                 return False
 
             def turn_on_random_light():
+                if not zm.is_light_on_time() or not zm.is_in_vacation():
+                    self.cancel_timer()
+                    if self.light is not None:
+                        self.light.turn_off(event_info.get_event_dispatcher())
+                        self.light = None
+                    return
+
+                duration_in_seconds = random.randint(self.min_light_on_duration_in_minutes * 60,
+                                                     self.max_light_on_duration_in_minutes * 60)
+
+                if not zm.is_light_control_enabled():
+                    light_name = self.light.get_item_name() if self.light is not None else "next light"
+                    self.log_info(f"light control disabled; skipping {light_name} for "
+                                f"{int(duration_in_seconds / 60)} minutes")
+                    self.timer = Timer(duration_in_seconds, turn_on_random_light)
+                    self.timer.start()
+                    return
+
                 self.iteration_count += 1
 
                 if self.light is not None:  # turn off the previous light.
@@ -72,8 +90,6 @@ class SimulateNighttimePresence(Action):
                 self.light = random.choice(zm.get_devices_by_type(Light))
                 self.light.turn_on(event_info.get_event_dispatcher())
 
-                duration_in_seconds = random.randint(self.min_light_on_duration_in_minutes * 60,
-                                                     self.max_light_on_duration_in_minutes * 60)
                 self.log_info(f"turning on {self.light.get_item_name()} for "
                               f"{int(duration_in_seconds / 60)} minutes")
 

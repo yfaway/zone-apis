@@ -1,6 +1,9 @@
+from unittest.mock import patch
+
 from zone_api import platform_encapsulator as pe
 from zone_api.core.actions.simulate_nighttime_presence import SimulateNighttimePresence
 from zone_api.core.devices.astro_sensor import AstroSensor
+from zone_api.core.devices.global_light_controller import GlobalLightController
 from zone_api.core.devices.switch import Light
 from zone_api.core.devices.thermostat import EcobeeThermostat
 
@@ -20,17 +23,20 @@ class SimulateNighttimePresenceTest(DeviceTest):
                  SwitchItem('_testLight2', "OFF"),
                  StringItem('_testAstroItem', None),
                  StringItem('_testThermostatName', None),
-                 StringItem('_testThermostatState', None)
+                 StringItem('_testThermostatState', None),
+                 SwitchItem('FF_Virtual_DisableLightControlFor_15m', 'OFF')
                  ]
         self.set_items(items)
         super(SimulateNighttimePresenceTest, self).setUp()
 
-        self.light1_item, self.light2_item, self.astro_item, self.thermostat_name, self.thermostat_state = items
+        self.light1_item, self.light2_item, self.astro_item, self.thermostat_name, self.thermostat_state, \
+            self.light_control_item = items
 
         self.light1 = Light(self.light1_item, 2)
         self.light2 = Light(self.light2_item, 2)
         self.astro = AstroSensor(self.astro_item)
         self.thermostat = EcobeeThermostat(self.thermostat_name, self.thermostat_state)
+        self.light_controller = GlobalLightController([self.light_control_item])
 
         parameters = MapParameters({'SimulateNighttimePresence.minimumLightOnDurationInMinutes': 1/60,
                                     'SimulateNighttimePresence.maximumLightOnDurationInMinutes': 3/60,
@@ -38,8 +44,9 @@ class SimulateNighttimePresenceTest(DeviceTest):
         self.action = SimulateNighttimePresence(parameters)
         self.zone1 = Zone("foyer", [self.light1])
         self.zone2 = Zone("great-room", [self.light2, self.astro, self.thermostat])
+        control_zone = Zone("light control", [self.light_controller])
 
-        self.izm = create_zone_manager([self.zone1, self.zone2])
+        self.izm = create_zone_manager([self.zone1, self.zone2, control_zone])
 
     def tearDown(self):
         self.thermostat_state.set_value('not vacation')
@@ -80,6 +87,56 @@ class SimulateNighttimePresenceTest(DeviceTest):
         #time.sleep(6)  # wait for timer to kick in for multiple iterations
         #self.assertTrue(self.action.iteration_count > 1)
         #self.action.cancel_timer()
+
+    def testOnAction_lightControlDisabled_waitsUntilEnabledToStartSimulation(self):
+        self.thermostat_state.set_value(EcobeeThermostat.VACATION_EVENT_TYPE)
+        self.astro_item.set_value("EVENING")
+        self.light_control_item.on()
+        event_info = EventInfo(ZoneEvent.ASTRO_LIGHT_ON, self.astro_item, self.zone2,
+                               self.izm, pe.get_event_dispatcher(), self.astro)
+
+        with patch('zone_api.core.actions.simulate_nighttime_presence.Timer') as timer_class, \
+                patch('zone_api.core.actions.simulate_nighttime_presence.random.randint', return_value=2):
+            self.assertTrue(self.action.on_action(event_info))
+            self.assertIsNotNone(self.action.timer)
+            self.assertEqual(2, timer_class.call_args.args[0])
+            self.assertFalse(self.light1.is_on())
+            self.assertFalse(self.light2.is_on())
+
+            self.light_control_item.off()
+            timer_class.call_args.args[1]()
+
+            self.assertEqual(1, self.action.iteration_count)
+            self.assertEqual(2, timer_class.call_count)
+            self.assertTrue(self.light1.is_on() or self.light2.is_on())
+
+    def testOnAction_lightControlDisabledDuringSimulation_rechecksUntilEnabled(self):
+        self.thermostat_state.set_value(EcobeeThermostat.VACATION_EVENT_TYPE)
+        self.astro_item.set_value("EVENING")
+        event_info = EventInfo(ZoneEvent.ASTRO_LIGHT_ON, self.astro_item, self.zone2,
+                               self.izm, pe.get_event_dispatcher(), self.astro)
+
+        with patch('zone_api.core.actions.simulate_nighttime_presence.Timer') as timer_class, \
+                patch('zone_api.core.actions.simulate_nighttime_presence.random.randint', return_value=2):
+            self.action.on_action(event_info)
+            self.light_control_item.on()
+
+            next_iteration = timer_class.call_args.args[1]
+            lights_before_pause_retry = (self.light1.is_on(), self.light2.is_on())
+            next_iteration()
+
+            self.assertEqual(2, timer_class.call_count)
+            self.assertEqual(2, timer_class.call_args.args[0])
+            self.assertIsNotNone(self.action.timer)
+            self.assertEqual(lights_before_pause_retry, (self.light1.is_on(), self.light2.is_on()))
+
+            self.light_control_item.off()
+            resume_iteration = timer_class.call_args.args[1]
+            resume_iteration()
+
+            self.assertEqual(2, self.action.iteration_count)
+            self.assertEqual(3, timer_class.call_count)
+            self.assertIsNotNone(self.action.timer)
 
     def testOnAction_lightOffEvent_returnsTrue(self):
         self.thermostat_state.set_value(EcobeeThermostat.VACATION_EVENT_TYPE)

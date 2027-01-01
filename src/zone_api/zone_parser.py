@@ -55,6 +55,7 @@ def parse(config: dict[Hashable, Any], websocket_client: OpenHabWebSocketClient,
     :return:
     """
     mappings = {
+        df.GLOBAL_LIGHT_CONTROL_ITEM_PATTERN.pattern: df.create_global_light_controller,
         '.*AlarmPartition$': df.create_alarm_partition,
         '.*_ChromeCast$': df.create_chrome_cast,
         '.*_MpdChromeCast$': df.create_mpd_chrome_cast,

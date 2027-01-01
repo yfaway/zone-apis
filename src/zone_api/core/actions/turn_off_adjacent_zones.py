@@ -20,6 +20,9 @@ class TurnOffAdjacentZones(Action):
         if zone_manager is None:
             raise ValueError('zone_manager must be specified')
 
+        if not zone_manager.is_light_control_enabled():
+            return False
+
         adjacent_zones = zone.get_neighbor_zones(zone_manager,
                                                  [NeighborType.OPEN_SPACE, NeighborType.OPEN_SPACE_SECONDARY])
         for z in adjacent_zones:

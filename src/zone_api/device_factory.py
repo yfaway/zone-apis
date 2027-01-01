@@ -1,5 +1,5 @@
 import re
-from typing import Union, Dict, Any, cast
+from typing import Union, Dict, Any, List, cast
 
 from zone_api.models import BaseItem, ContactItem, DateTimeItem, DimmerItem, NumberItem, OpenHabEvent, StringItem, SwitchItem, ValueChangeEvent, ValueUpdateEvent
 from zone_api.openhab.oh_models import OpenHabBaseItem, OpenHabPlayerItem
@@ -16,6 +16,7 @@ from zone_api.core.devices.computer import Computer
 from zone_api.core.devices.contact import Door, GarageDoor, Window
 from zone_api.core.devices.dimmer import Dimmer
 from zone_api.core.devices.flash_message import FlashMessage
+from zone_api.core.devices.global_light_controller import GlobalLightController
 from zone_api.core.devices.gas_sensor import GasSensor
 from zone_api.core.devices.humidity_sensor import HumiditySensor
 from zone_api.core.devices.ikea_remote_control import IkeaRemoteControl
@@ -36,11 +37,31 @@ from zone_api.core.devices.wled import Wled
 from zone_api.core.immutable_zone_manager import ImmutableZoneManager
 from zone_api.core.zone_event import ZoneEvent
 
+GLOBAL_LIGHT_CONTROL_ITEM_PATTERN = re.compile(r'^FF_Virtual_DisableLightControlFor_\d+m$')
+
 """
 This module contains a set of utility functions to create devices from OpenHab items. The OpenHab items' events are
 captured and transformed into ZoneEvent, and then dispatched.
 """
 
+
+def create_global_light_controller(zm: ImmutableZoneManager, item: OpenHabBaseItem) \
+        -> Union[None, GlobalLightController]:
+    matching_items = [candidate for candidate in zm.get_items()
+                      if GLOBAL_LIGHT_CONTROL_ITEM_PATTERN.fullmatch(candidate.get_name())]
+    if not matching_items:
+        return None
+
+    non_switch_items = [candidate.get_name() for candidate in matching_items
+                        if not isinstance(candidate, SwitchItem)]
+    if non_switch_items:
+        raise ValueError(f"Light control items must be switches: {non_switch_items}")
+
+    switch_items = cast(List[SwitchItem], sorted(matching_items, key=lambda candidate: candidate.get_name()))
+    if item.get_name() != switch_items[0].get_name():
+        return None
+
+    return cast(GlobalLightController, _configure_device(GlobalLightController(switch_items), zm))
 
 def create_switches(zm: ImmutableZoneManager,
                     item: Union[OpenHabColorItem, OpenHabDimmerItem, OpenHabNumberItem, OpenHabSwitchItem]) \

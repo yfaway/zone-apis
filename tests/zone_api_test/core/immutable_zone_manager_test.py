@@ -3,6 +3,7 @@ from typing import List
 from zone_api.core.device import Device
 from zone_api.core.devices.activity_times import ActivityType
 from zone_api.core.devices.astro_sensor import AstroSensor
+from zone_api.core.devices.global_light_controller import GlobalLightController
 from zone_api.core.devices.thermostat import EcobeeThermostat
 from zone_api.core.immutable_zone_manager import ImmutableZoneManager
 from zone_api.core.neighbor import Neighbor
@@ -129,6 +130,21 @@ class ImmutableZoneManagerTest(DeviceTest):
         self.astroSensorItem.set_value(AstroSensor.LIGHT_ON_TIMES[0])
         izm = ZoneManager().add_zone(self.zone4).get_immutable_instance()
         self.assertTrue(izm.is_light_on_time())
+
+    def testIsLightControlEnabled_noController_returnsTrue(self):
+        self.assertTrue(self.immutable_zm.is_light_control_enabled())
+
+    def testIsLightControlEnabled_controllerReflectsAllSwitchItems(self):
+        control_items = [SwitchItem('FF_Virtual_DisableLightControlFor_15m', 'OFF'),
+                         SwitchItem('FF_Virtual_DisableLightControlFor_30m', 'OFF')]
+        controller = GlobalLightController(control_items)
+        control_zone = Zone('LightControl', [controller], Level.VIRTUAL)
+        izm = ZoneManager().add_zone(control_zone).get_immutable_instance()
+
+        self.assertTrue(izm.is_light_control_enabled())
+
+        control_items[1].on()
+        self.assertFalse(izm.is_light_control_enabled())
 
     def testCreateActivityTimes_missingSystemObj_throwsException(self):
         with self.assertRaises(ValueError) as cm:

@@ -10,6 +10,7 @@ from zone_api.core import action
 from zone_api.core.actions.track_significant_events import TrackSignificantEvents
 from zone_api.core.devices.activity_times import ActivityTimes, ActivityType
 from zone_api.core.devices.astro_sensor import AstroSensor
+from zone_api.core.devices.global_light_controller import GlobalLightController
 from zone_api.core.devices.vacation import Vacation
 from zone_api.core.zone import Zone
 from zone_api.core.zone_event import ZoneEvent
@@ -349,6 +350,14 @@ class ImmutableZoneManager:
         :rtype: list(Device)
         """
         return self.get_devices_by_type_fcn(cls)
+
+    def is_light_control_enabled(self) -> bool:
+        """Return whether global automatic light control is enabled."""
+        controllers = self.get_devices_by_type(GlobalLightController)
+        if not controllers:
+            return True
+
+        return controllers[0].is_light_control_enabled()
 
     def is_in_vacation(self):
         """ Returns true if at least one device indicates that the house is in vacation mode, vie Vacation class. """

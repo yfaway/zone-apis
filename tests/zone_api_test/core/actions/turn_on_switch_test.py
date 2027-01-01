@@ -7,6 +7,7 @@ from zone_api.core.zone import Zone
 from zone_api.core.zone_event import ZoneEvent
 from zone_api.core.neighbor import Neighbor, NeighborType
 from zone_api.core.devices.illuminance_sensor import IlluminanceSensor
+from zone_api.core.devices.global_light_controller import GlobalLightController
 from zone_api.core.devices.motion_sensor import MotionSensor
 from zone_api.core.devices.switch import Light, Fan
 
@@ -27,13 +28,14 @@ class TurnOnSwitchTest(DeviceTest):
                  SwitchItem('TestMotionSensor2', "OFF"),
                  SwitchItem('TestLightName3', "OFF"),
                  SwitchItem('TestFan', "OFF"),
+                 SwitchItem('FF_Virtual_DisableLightControlFor_15m', "OFF"),
                  ]
         self.set_items(items)
         super(TurnOnSwitchTest, self).setUp()
 
         [self.lightItem1, self.lightItem2,
          self.illuminanceSensorItem, self.motionSensorItem1,
-         self.motionSensorItem2, self.lightItem3, self.fanItem] = items
+         self.motionSensorItem2, self.lightItem3, self.fanItem, self.lightControlItem] = items
 
         self.illuminanceSensor = IlluminanceSensor(self.illuminanceSensorItem)
         self.light1 = Light(self.lightItem1, 30,
@@ -203,6 +205,19 @@ class TurnOnSwitchTest(DeviceTest):
         value = self.turnOn(self.zoneWithFan)
         self.assertTrue(value)
         self.assertTrue(self.zone1.is_light_on())
+
+    def testOnAction_lightControlDisabled_skipsLightsButStillTurnsOnFan(self):
+        control_device = GlobalLightController([self.lightControlItem])
+        control_zone = Zone('light control', [control_device])
+        mixed_zone = Zone('mixed', [self.light1, self.fan, self.motionSensor1])
+        zone_manager = create_zone_manager([mixed_zone, control_zone])
+        self.lightControlItem.on()
+        event_info = EventInfo(ZoneEvent.MOTION, self.motionSensorItem1, mixed_zone,
+                               zone_manager, pe.get_event_dispatcher(), mixed_zone, self.motionSensor1)
+
+        self.assertTrue(self.action.on_action(event_info))
+        self.assertFalse(self.light1.is_on())
+        self.assertTrue(self.fan.is_on())
 
     def turnOn(self, receiving_zone=None):
         if receiving_zone is None:

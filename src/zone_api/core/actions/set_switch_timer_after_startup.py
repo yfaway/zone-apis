@@ -1,4 +1,4 @@
-from zone_api.core.devices.switch import Switch
+from zone_api.core.devices.switch import Light, Switch
 from zone_api.core.event_info import EventInfo
 from zone_api.core.zone_event import ZoneEvent
 from zone_api.core.action import action, Action
@@ -17,6 +17,9 @@ class SetSwitchTimerAfterStartup(Action):
         for z in zm.get_zones():
             for d in z.get_devices_by_type(Switch):
                 switch: Switch = d
+                if isinstance(switch, Light) and not zm.is_light_control_enabled():
+                    continue
+
                 if switch.is_on():
                     self.log_info(f"Set timer for switch {switch.get_item_name()}.")
                     switch.turn_on(event_info.get_event_dispatcher())

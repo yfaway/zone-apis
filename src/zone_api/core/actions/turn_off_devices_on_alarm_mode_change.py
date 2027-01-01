@@ -19,13 +19,14 @@ class TurnOffDevicesOnAlarmModeChange(Action):
         events = event_info.get_event_dispatcher()
         zone_manager = event_info.get_zone_manager()
 
-        if event_info.get_event_type() == ZoneEvent.PARTITION_DISARMED_FROM_AWAY:
-            for z in zone_manager.get_zones():
-                if z is not event_info.get_zone():
+        if zone_manager.is_light_control_enabled():
+            if event_info.get_event_type() == ZoneEvent.PARTITION_DISARMED_FROM_AWAY:
+                for z in zone_manager.get_zones():
+                    if z is not event_info.get_zone():
+                        z.turn_off_lights(events)
+            else:
+                for z in zone_manager.get_zones():
                     z.turn_off_lights(events)
-        else:
-            for z in zone_manager.get_zones():
-                z.turn_off_lights(events)
 
         audio_sinks = zone_manager.get_devices_by_type(ChromeCastAudioSink)
         for s in audio_sinks:
