@@ -14,8 +14,10 @@ from zone_api.core.zone_event import ZoneEvent
 class TellKidsToGoToBed(Action):
     """
     If there is one or more lights turned on on the first floor, the first audio message asks kids
-    to clean up and prepare to go to bed. The second message is played 5' later; all the lights on
-    the first floor will be turned off.
+    to clean up and prepare to go to bed. The second message is played 5' later
+
+    This action is not applicable from the Friday before Christmas through the day before the first
+    Monday after January 1.
     """
 
     @unique
@@ -51,9 +53,9 @@ class TellKidsToGoToBed(Action):
 
         if event_info.get_custom_parameter() == TellKidsToGoToBed.Type.FIRST_NOTICE:
             sink.play_message(
-                f'Kids, it is {time_str}; please put away everything and prepare to go upstairs.')
+                f'Kids, it is {time_str}; please put away everything and prepare to go to bed.')
         else:
-            sink.play_message(f'Kids, it is {time_str}; please go upstairs now.')
+            sink.play_message(f'Kids, it is {time_str}; go to bed now.')
 
             if zone_manager.is_light_control_enabled():
                 foyer_zone = None
@@ -62,20 +64,31 @@ class TellKidsToGoToBed(Action):
                         if "Foyer" in z.get_name():
                             foyer_zone = z
                         else:
-                            z.turn_off_lights(event_info.get_event_dispatcher())
+                            # z.turn_off_lights(event_info.get_event_dispatcher())
+                            pass
 
                 if foyer_zone is not None:
                     for light in foyer_zone.get_devices_by_type(Light):
-                        light.turn_on(event_info.get_event_dispatcher())
+                        light.turn_on(event_info.get_event_dispatcher()) # type: ignore
 
         return True
 
     # noinspection PyMethodMayBeStatic
-    def _is_applicable(self):
-        """ Returns true if the next day is a school day. """
-        now = datetime.now()
+    def _is_applicable(self, now=None):
+        """Returns whether the next day is a school day, excluding the Christmas break."""
+        now = now or datetime.now()
+
+        christmas = datetime(now.year if now.month == 12 else now.year - 1, 12, 25)
+        friday_before_christmas = christmas - timedelta(days=(christmas.weekday() - 4) % 7 or 7)
+        january_first = datetime(christmas.year + 1, 1, 1)
+        january_second = january_first + timedelta(days=1)
+        first_monday_after_new_year = january_second + timedelta(days=(-january_second.weekday()) % 7)
+
+        if friday_before_christmas <= now < first_monday_after_new_year:
+            return False
+
         if (0 <= now.weekday() < 4) or now.weekday() == 6:  # Mon - Thursday and Sunday
-            tomorrow = datetime.now() + timedelta(days=1)
+            tomorrow = now + timedelta(days=1)
             tomorrow_is_holiday = tomorrow.date() in holidays.country_holidays("CA")
             if tomorrow_is_holiday:
                 return False

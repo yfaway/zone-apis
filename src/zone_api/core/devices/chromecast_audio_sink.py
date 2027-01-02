@@ -40,7 +40,7 @@ class ChromeCastAudioSink(Device):
         self._out_current_stream_item = out_current_stream_item
 
         self.streamUrl = None
-        self.lastTtsMessage = None
+        self.lastTtsMessage: Union[str, None] = None
 
         self._testMode = False
         self._testLastCommand = None
@@ -212,7 +212,7 @@ class ChromeCastAudioSink(Device):
         """
         return self.streamUrl
 
-    def get_last_tts_message(self):
+    def get_last_tts_message(self) -> Union[str, None]:
         """
         :rtype: str
         """

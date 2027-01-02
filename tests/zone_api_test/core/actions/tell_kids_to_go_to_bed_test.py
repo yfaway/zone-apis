@@ -1,3 +1,6 @@
+from datetime import datetime, timedelta
+from unittest.mock import patch
+
 from zone_api import platform_encapsulator as pe
 from zone_api.core.actions.tell_kids_to_go_to_bed import TellKidsToGoToBed
 from zone_api.core.devices.switch import Light
@@ -45,7 +48,7 @@ class TellKidsToGoToBedTest(DeviceTest):
             self.action.create_timer_event_info(event_info, TellKidsToGoToBed.Type.FIRST_NOTICE))
         self.assertTrue(value)
 
-        self.assertTrue('put away everything' in self.sink.get_last_tts_message())
+        self.assertTrue('put away everything' in self.sink.get_last_tts_message()) # type: ignore
 
     def testOnAction_secondNotice_returnsTrue(self):
         self.foyer_light.get_item().off()
@@ -56,6 +59,25 @@ class TellKidsToGoToBedTest(DeviceTest):
             self.action.create_timer_event_info(event_info, TellKidsToGoToBed.Type.SECOND_NOTICE))
         self.assertTrue(value)
 
-        self.assertTrue('go upstairs now' in self.sink.get_last_tts_message())
-        self.assertFalse(self.kitchen_light.is_on())
+        self.assertTrue('go to bed now' in self.sink.get_last_tts_message()) # type: ignore
+        # self.assertFalse(self.kitchen_light.is_on())
         self.assertTrue(self.foyer_light.is_on())
+
+    def testIsApplicable_excludesChristmasBreakForFutureYears(self):
+        with patch('zone_api.core.actions.tell_kids_to_go_to_bed.holidays.country_holidays',
+                   return_value=set()):
+            for year in range(datetime.now().year, datetime.now().year + 2): # next 2 years
+                christmas = datetime(year, 12, 25)
+                friday_before_christmas = christmas - timedelta(days=(christmas.weekday() - 4) % 7 or 7)
+                january_second = datetime(year + 1, 1, 2)
+                first_monday_after_new_year = january_second + timedelta(days=(-january_second.weekday()) % 7)
+
+                self.assertTrue(self.action._is_applicable(friday_before_christmas - timedelta(days=1)))
+                last_day_of_break = first_monday_after_new_year - timedelta(days=1)
+                middle_day_of_break = friday_before_christmas + timedelta(
+                    days=(last_day_of_break - friday_before_christmas).days // 2)
+
+                for day in (friday_before_christmas, middle_day_of_break, last_day_of_break):
+                    self.assertFalse(self.action._is_applicable(day),
+                                     f"Expected {day.date()} to be in the Christmas break")
+                self.assertTrue(self.action._is_applicable(first_monday_after_new_year))
